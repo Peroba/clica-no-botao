@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Lato:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <title>🚨 Clique no botão</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <canvas id="bg-canvas"></canvas>
+    <main>
+        <div class="intro">
+            <button class="btn-confete" onclick="lancarConfete()">🎉</button>
+        </div>
+
+        <div class="container">
+            <div class="float-col esq hidden">
+                <div class="fig-wrapper">
+                    <img src="img/fig1.jpg" alt="" onclick="toggleFigBox(1)">
+                    <div class="fig-box" id="fig-box-1">
+                        <p>Feliz seu dia! Você é muito especial para mim e eu quero te conhecer cada vez mais. ✨</p>
+                    </div>
+                </div>
+                <div class="fig-wrapper">
+                    <img src="img/fig2.jpg" alt="" onclick="toggleFigBox(2)">
+                    <div class="fig-box" id="fig-box-2">
+                        <p>Obrigado por me fazer feliz em cada mensagem, cada momento e em cada olhar.🌸</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card hidden">
+                <h3>Feliz Aniversário!!!</h3>
+                <div class="slideshow">
+                    <button class="slide-nav slide-prev" onclick="slideAnterior()" aria-label="Foto anterior">‹</button>
+                    <img id="slide-imagem" src="img/card.jpg" alt="Foto">
+                    <button class="slide-nav slide-next" onclick="slideProxima()" aria-label="Próxima foto">›</button>
+                </div>
+                <div class="slide-dots" id="slide-dots"></div>
+                <span>🌠💛🪷🌊📀</span>
+            </div>
+
+            <div class="float-col dir hidden">
+                <div class="fig-wrapper">
+                    <img src="img/fig4.jpg" alt="" onclick="toggleFigBox(4)">
+                    <div class="fig-box" id="fig-box-4">
+                        <p>Porque você é incrível do jeito que é 💛</p>
+                    </div>
+                </div>
+                <div class="fig-wrapper">
+                    <img src="img/fig7.jpg" alt="" onclick="toggleFigBox(7)">
+                    <div class="fig-box" id="fig-box-7">
+                        <p>E por mais que eu ainda não possa dizer 3 certas palavras. Eu vou dizer que te quero mais do que qualquer site estúpido possa mostrar ⭐</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-abrir-roleta hidden" onclick="abrirModalRoleta()">🎡 Roleta de Presentes</button>
+
+        <div class="compare-slider hidden">
+            <h3 class="compare-titulo">🐨 ➜ 💛</h3>
+            <div class="compare-wrapper" id="compare-wrapper">
+                <img src="img/so.jpeg" alt="" class="compare-img compare-img-baixo">
+                <img src="img/quokka.jpeg" alt="" class="compare-img compare-img-cima" id="compare-img-cima">
+                <div class="compare-linha" id="compare-linha"></div>
+                <div class="compare-alca" id="compare-alca">↔</div>
+                <input type="range" min="0" max="100" value="50" class="compare-range" id="compare-range"
+                    aria-label="Arraste para comparar as fotos">
+            </div>
+        </div>
+
+        <div class="spotify-player hidden">
+            <iframe src="https://open.spotify.com/embed/track/3WC5CVAahvn98hiseoIvbw?utm_source=generator&theme=0"
+                width="100%" height="152" frameborder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy">
+            </iframe>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal-overlay" onclick="fecharModalRoletaFora(event)">
+        <div class="modal-conteudo">
+            <button class="modal-fechar" onclick="fecharModalRoleta()" aria-label="Fechar">✕</button>
+            <h2 class="roleta-titulo">🎡 Roleta de Presente</h2>
+            <div class="roleta-wrapper">
+                <div class="roleta-ponteiro">▼</div>
+                <canvas id="roleta-canvas" width="280" height="280"></canvas>
+                <img id="fig9-flutuante" class="fig9-flutuante hidden" src="img/fig9.jpg" alt="">
+            </div>
+            <div class="roleta-resultado" id="roleta-resultado"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx;
+        function obterAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function tocarSomConfete() {
+            const ctx = obterAudioCtx();
+            const agora = ctx.currentTime;
+
+            const duracaoRuido = 0.12;
+            const tamanhoBuffer = Math.floor(ctx.sampleRate * duracaoRuido);
+            const buffer = ctx.createBuffer(1, tamanhoBuffer, ctx.sampleRate);
+            const dados = buffer.getChannelData(0);
+            for (let i = 0; i < tamanhoBuffer; i++) {
+                dados[i] = (Math.random() * 2 - 1) * (1 - i / tamanhoBuffer);
+            }
+            const ruido = ctx.createBufferSource();
+            ruido.buffer = buffer;
+
+            const filtro = ctx.createBiquadFilter();
+            filtro.type = 'bandpass';
+            filtro.frequency.setValueAtTime(1800, agora);
+            filtro.frequency.exponentialRampToValueAtTime(500, agora + duracaoRuido);
+            filtro.Q.value = 1.2;
+
+            const ganhoRuido = ctx.createGain();
+            ganhoRuido.gain.setValueAtTime(0.5, agora);
+            ganhoRuido.gain.exponentialRampToValueAtTime(0.001, agora + duracaoRuido);
+
+            ruido.connect(filtro).connect(ganhoRuido).connect(ctx.destination);
+            ruido.start(agora);
+            ruido.stop(agora + duracaoRuido);
+
+            const numBrilhos = 4;
+            for (let i = 0; i < numBrilhos; i++) {
+                const atraso = agora + 0.03 + i * 0.045 + Math.random() * 0.02;
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                const freqBase = 1200 + Math.random() * 900;
+                osc.frequency.setValueAtTime(freqBase, atraso);
+                osc.frequency.exponentialRampToValueAtTime(freqBase * 1.8, atraso + 0.06);
+
+                const ganho = ctx.createGain();
+                ganho.gain.setValueAtTime(0.0001, atraso);
+                ganho.gain.exponentialRampToValueAtTime(0.15, atraso + 0.008);
+                ganho.gain.exponentialRampToValueAtTime(0.0001, atraso + 0.09);
+
+                osc.connect(ganho).connect(ctx.destination);
+                osc.start(atraso);
+                osc.stop(atraso + 0.1);
+            }
+        }
+
+        function tocarTiqueRoleta() {
+            const ctx = obterAudioCtx();
+            const agora = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(950, agora);
+
+            const ganho = ctx.createGain();
+            ganho.gain.setValueAtTime(0.12, agora);
+            ganho.gain.exponentialRampToValueAtTime(0.001, agora + 0.045);
+
+            osc.connect(ganho).connect(ctx.destination);
+            osc.start(agora);
+            osc.stop(agora + 0.05);
+        }
+
+        function tocarSomVitoria() {
+            const ctx = obterAudioCtx();
+            const agora = ctx.currentTime;
+            const notas = [523.25, 659.25, 783.99];
+            notas.forEach((freq, i) => {
+                const inicio = agora + i * 0.09;
+                const osc = ctx.createOscillator();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, inicio);
+
+                const ganho = ctx.createGain();
+                ganho.gain.setValueAtTime(0.0001, inicio);
+                ganho.gain.exponentialRampToValueAtTime(0.2, inicio + 0.02);
+                ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.35);
+
+                osc.connect(ganho).connect(ctx.destination);
+                osc.start(inicio);
+                osc.stop(inicio + 0.4);
+            });
+        }
+    </script>
+    <script>
+        let jaClicou = false;
+
+        function lancarConfete() {
+            tocarSomConfete();
+
+            confetti({
+                particleCount: 80,
+                angle: 60,
+                spread: 70,
+                origin: { x: 0, y: 0.8 },
+                colors: ['#FFD700', '#FF69B4', '#FF6347', '#87CEEB', '#98FB98'],
+                shapes: ['square', 'circle', 'star'],
+                scalar: 1.2
+            });
+            confetti({
+                particleCount: 80,
+                angle: 120,
+                spread: 70,
+                origin: { x: 1, y: 0.8 },
+                colors: ['#FFD700', '#FF69B4', '#FF6347', '#87CEEB', '#98FB98'],
+                shapes: ['square', 'circle', 'star'],
+                scalar: 1.2
+            });
+
+            if (!jaClicou) {
+                jaClicou = true;
+                document.title = '💛 Feliz Aniversário!';
+
+                document.querySelector('.card').classList.remove('hidden');
+                document.querySelector('.card').classList.add('saltar');
+
+                document.querySelectorAll('.float-col').forEach(col => {
+                    col.classList.remove('hidden');
+                    col.classList.add('saltar');
+                });
+
+                const player = document.querySelector('.spotify-player');
+                player.classList.remove('hidden');
+                player.classList.add('saltar');
+
+                const btnRoleta = document.querySelector('.btn-abrir-roleta');
+                btnRoleta.classList.remove('hidden');
+                btnRoleta.classList.add('saltar');
+
+                const compareSlider = document.querySelector('.compare-slider');
+                compareSlider.classList.remove('hidden');
+                compareSlider.classList.add('saltar');
+            }
+        }
+    </script>
+    <script>
+        const slideImagens = [
+            'img/card.jpg',
+            'img/nerd.jpeg',
+            'img/brasil.jpg',
+            'img/sorvete.jpeg',
+            'img/superchoque.jpeg',
+            'img/come.jpeg',
+        ];
+
+        const INTERVALO_AUTOPLAY = 10000;
+
+        let slideIndice = 0;
+        let slideTimer = null;
+
+        const slideImgEl = document.getElementById('slide-imagem');
+        const slideDotsEl = document.getElementById('slide-dots');
+
+        function montarDots() {
+            slideDotsEl.innerHTML = '';
+            slideImagens.forEach((_, i) => {
+                const dot = document.createElement('span');
+                dot.className = 'slide-dot' + (i === slideIndice ? ' ativo' : '');
+                dot.setAttribute('role', 'button');
+                dot.setAttribute('aria-label', `Ir para foto ${i + 1}`);
+                dot.addEventListener('click', () => irParaSlide(i));
+                slideDotsEl.appendChild(dot);
+            });
+        }
+
+        function atualizarDots() {
+            [...slideDotsEl.children].forEach((dot, i) => {
+                dot.classList.toggle('ativo', i === slideIndice);
+            });
+        }
+
+        function mostrarSlide(indice) {
+            slideIndice = (indice + slideImagens.length) % slideImagens.length;
+            slideImgEl.classList.add('trocando');
+            setTimeout(() => {
+                slideImgEl.src = slideImagens[slideIndice];
+                slideImgEl.classList.remove('trocando');
+            }, 180);
+            atualizarDots();
+        }
+
+        function slideProxima() {
+            mostrarSlide(slideIndice + 1);
+            reiniciarAutoplay();
+        }
+
+        function slideAnterior() {
+            mostrarSlide(slideIndice - 1);
+            reiniciarAutoplay();
+        }
+
+        function irParaSlide(i) {
+            mostrarSlide(i);
+            reiniciarAutoplay();
+        }
+
+        function reiniciarAutoplay() {
+            clearInterval(slideTimer);
+            slideTimer = setInterval(() => mostrarSlide(slideIndice + 1), INTERVALO_AUTOPLAY);
+        }
+
+        montarDots();
+        reiniciarAutoplay();
+    </script>
+    <script>
+        const roletaItens = [
+            { nome: '10kg de Morangos', cor: '#E63946', emoji: '🍓' },
+            { nome: 'Barra de Suflair', cor: '#6A4C93', emoji: '🍫' },
+            { nome: '1kg de Sorvete da Borelli', cor: '#C4D95A', emoji: '🍨' },
+            { nome: 'Giz de Cera', cor: '#57A639', emoji: '🖍️' },
+            { nome: 'Luva', cor: '#FFDE21', emoji: '🧤' },
+            { nome: 'DVD do Rei Leão', cor: '#FFB27A', emoji: '🦁' },
+        ];
+
+        const roletaCanvas = document.getElementById('roleta-canvas');
+        const roletaCtx = roletaCanvas.getContext('2d');
+        const raio = roletaCanvas.width / 2;
+        const fatia = (Math.PI * 2) / roletaItens.length;
+        const raioCentro = 24;
+
+        let rotacaoAtual = 0;
+        let girando = false;
+        let ultimoSegmentoTique = 0;
+
+        function quebrarTexto(ctx, texto, larguraMax) {
+            const palavras = texto.split(' ');
+            const linhas = [];
+            let atual = '';
+            palavras.forEach(palavra => {
+                const teste = atual ? `${atual} ${palavra}` : palavra;
+                if (!atual || ctx.measureText(teste).width <= larguraMax) {
+                    atual = teste;
+                } else {
+                    linhas.push(atual);
+                    atual = palavra;
+                }
+            });
+            if (atual) linhas.push(atual);
+            return linhas;
+        }
+
+        function ajustarTextoNaFatia(ctx, texto, larguraMax, tamanhoMax, tamanhoMin, maxLinhas) {
+            for (let tamanho = tamanhoMax; tamanho >= tamanhoMin; tamanho--) {
+                ctx.font = `600 ${tamanho}px Lato, sans-serif`;
+                const linhas = quebrarTexto(ctx, texto, larguraMax);
+                if (linhas.length <= maxLinhas && linhas.every(l => ctx.measureText(l).width <= larguraMax)) {
+                    return { linhas, tamanho };
+                }
+            }
+            ctx.font = `600 ${tamanhoMin}px Lato, sans-serif`;
+            return { linhas: quebrarTexto(ctx, texto, larguraMax), tamanho: tamanhoMin };
+        }
+
+        function desenharRoleta(rotacao = 0) {
+            roletaCtx.clearRect(0, 0, roletaCanvas.width, roletaCanvas.height);
+            roletaCtx.save();
+            roletaCtx.translate(raio, raio);
+            roletaCtx.rotate(rotacao);
+
+            roletaItens.forEach((item, i) => {
+                const inicio = i * fatia;
+                const fim = inicio + fatia;
+
+                roletaCtx.beginPath();
+                roletaCtx.moveTo(0, 0);
+                roletaCtx.arc(0, 0, raio - 4, inicio, fim);
+                roletaCtx.closePath();
+                roletaCtx.fillStyle = item.cor;
+                roletaCtx.fill();
+                roletaCtx.strokeStyle = '#fff';
+                roletaCtx.lineWidth = 3;
+                roletaCtx.stroke();
+                roletaCtx.save();
+                roletaCtx.rotate(inicio + fatia / 2);
+                roletaCtx.textAlign = 'right';
+                roletaCtx.textBaseline = 'middle';
+
+                const ancoraX = raio - 16;
+                const larguraMax = ancoraX - (raioCentro + 12);
+
+                const { linhas, tamanho } = ajustarTextoNaFatia(roletaCtx, item.nome, larguraMax, 13, 8, 3);
+
+                const alturaEmoji = 24;
+                const alturaLinhaTexto = tamanho + 4;
+                const alturaTotal = alturaEmoji + linhas.length * alturaLinhaTexto;
+                let y = -alturaTotal / 2 + alturaEmoji / 2;
+
+                roletaCtx.font = '24px serif';
+                roletaCtx.fillStyle = '#000';
+                roletaCtx.fillText(item.emoji, ancoraX, y);
+
+                y += alturaEmoji / 2 + alturaLinhaTexto / 2;
+                roletaCtx.font = `600 ${tamanho}px Lato, sans-serif`;
+                roletaCtx.fillStyle = '#fff';
+                linhas.forEach(linha => {
+                    roletaCtx.fillText(linha, ancoraX, y);
+                    y += alturaLinhaTexto;
+                });
+                roletaCtx.restore();
+            });
+
+            roletaCtx.restore();
+            roletaCtx.save();
+            roletaCtx.translate(raio, raio);
+            roletaCtx.beginPath();
+            roletaCtx.arc(0, 0, raioCentro, 0, Math.PI * 2);
+            roletaCtx.fillStyle = girando ? '#f2e6c9' : '#fff';
+            roletaCtx.fill();
+            roletaCtx.strokeStyle = '#FFD700';
+            roletaCtx.lineWidth = 3;
+            roletaCtx.stroke();
+
+            roletaCtx.fillStyle = '#4a3300';
+            roletaCtx.font = '700 11px Lato, sans-serif';
+            roletaCtx.textAlign = 'center';
+            roletaCtx.textBaseline = 'middle';
+            roletaCtx.fillText(girando ? '...' : 'GIRAR', 0, 0);
+            roletaCtx.restore();
+        }
+
+        function easeOutQuintic(t) {
+            return 1 - Math.pow(1 - t, 5);
+        }
+
+        function girarRoleta() {
+            if (girando) return;
+            girando = true;
+            obterAudioCtx();
+
+            const resultadoEl = document.getElementById('roleta-resultado');
+            resultadoEl.textContent = '';
+            resultadoEl.classList.remove('mostrar');
+            roletaCanvas.classList.add('girando');
+
+            const fig9El = document.getElementById('fig9-flutuante');
+            fig9El.classList.add('hidden');
+            fig9El.classList.remove('saltar');
+
+            const voltas = 6 + Math.floor(Math.random() * 2);
+            const indiceVencedor = 0;
+            const margemSegura = fatia * 0.3;
+            const alvoNoSegmento = fatia / 2 + (Math.random() - 0.5) * (fatia - margemSegura * 2);
+            const anguloAlvo = indiceVencedor * fatia + alvoNoSegmento;
+            const rotacaoNecessaria = (((Math.PI * 1.5 - anguloAlvo) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const rotacaoAtualMod = ((rotacaoAtual % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+            const anguloExtra = ((rotacaoNecessaria - rotacaoAtualMod) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+            const rotacaoFinal = rotacaoAtual + voltas * Math.PI * 2 + anguloExtra;
+
+            const duracao = 4200;
+            const inicioTempo = performance.now();
+            const rotacaoInicial = rotacaoAtual;
+            ultimoSegmentoTique = Math.floor(rotacaoInicial / fatia);
+
+            function passo(agora) {
+                const decorrido = agora - inicioTempo;
+                const t = Math.min(decorrido / duracao, 1);
+                const progresso = easeOutQuintic(t);
+                const rotacaoQuadro = rotacaoInicial + (rotacaoFinal - rotacaoInicial) * progresso;
+
+                desenharRoleta(rotacaoQuadro);
+
+                const segmentoAtual = Math.floor(rotacaoQuadro / fatia);
+                if (segmentoAtual !== ultimoSegmentoTique) {
+                    tocarTiqueRoleta();
+                    ultimoSegmentoTique = segmentoAtual;
+                }
+
+                if (t < 1) {
+                    requestAnimationFrame(passo);
+                } else {
+                    rotacaoAtual = rotacaoFinal % (Math.PI * 2);
+                    girando = false;
+                    roletaCanvas.classList.remove('girando');
+                    desenharRoleta(rotacaoAtual);
+                    mostrarResultado(rotacaoFinal);
+                }
+            }
+            requestAnimationFrame(passo);
+        }
+
+        function mostrarResultado(rotacaoFinal) {
+            const anguloNormalizado = ((Math.PI * 2) - (rotacaoFinal % (Math.PI * 2)) + (Math.PI * 1.5)) % (Math.PI * 2);
+            const indice = Math.floor(anguloNormalizado / fatia) % roletaItens.length;
+            const vencedor = roletaItens[indice];
+
+            const resultadoEl = document.getElementById('roleta-resultado');
+            resultadoEl.textContent = `${vencedor.emoji} ${vencedor.nome}!`;
+            resultadoEl.style.color = vencedor.cor;
+            resultadoEl.classList.add('mostrar');
+
+            const fig9El = document.getElementById('fig9-flutuante');
+            fig9El.classList.remove('hidden');
+            fig9El.classList.add('saltar');
+
+            tocarSomVitoria();
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 60,
+                    spread: 60,
+                    origin: { y: 0.6 },
+                    colors: [vencedor.cor, '#FFD700']
+                });
+            }
+        }
+
+        roletaCanvas.addEventListener('click', (evento) => {
+            const rect = roletaCanvas.getBoundingClientRect();
+            const escalaX = roletaCanvas.width / rect.width;
+            const escalaY = roletaCanvas.height / rect.height;
+            const x = (evento.clientX - rect.left) * escalaX;
+            const y = (evento.clientY - rect.top) * escalaY;
+            const distancia = Math.hypot(x - raio, y - raio);
+
+            if (distancia <= raioCentro) {
+                girarRoleta();
+            }
+        });
+
+        roletaCanvas.addEventListener('mousemove', (evento) => {
+            const rect = roletaCanvas.getBoundingClientRect();
+            const escalaX = roletaCanvas.width / rect.width;
+            const escalaY = roletaCanvas.height / rect.height;
+            const x = (evento.clientX - rect.left) * escalaX;
+            const y = (evento.clientY - rect.top) * escalaY;
+            const distancia = Math.hypot(x - raio, y - raio);
+
+            roletaCanvas.style.cursor = (distancia <= raioCentro && !girando) ? 'pointer' : 'default';
+        });
+
+        desenharRoleta();
+
+        function abrirModalRoleta() {
+            document.getElementById('modal-overlay').classList.add('visivel');
+            document.body.classList.add('modal-aberto');
+        }
+
+        function fecharModalRoleta() {
+            document.getElementById('modal-overlay').classList.remove('visivel');
+            document.body.classList.remove('modal-aberto');
+        }
+
+        function fecharModalRoletaFora(evento) {
+            if (evento.target.id === 'modal-overlay') {
+                fecharModalRoleta();
+            }
+        }
+
+        document.addEventListener('keydown', (evento) => {
+            if (evento.key === 'Escape') fecharModalRoleta();
+        });
+    </script>
+    <script>
+        const compareRange = document.getElementById('compare-range');
+        const compareImgCima = document.getElementById('compare-img-cima');
+        const compareLinha = document.getElementById('compare-linha');
+        const compareAlca = document.getElementById('compare-alca');
+
+        function atualizarCompare(valor) {
+            compareImgCima.style.clipPath = `inset(0 ${100 - valor}% 0 0)`;
+            compareLinha.style.left = `${valor}%`;
+            compareAlca.style.left = `${valor}%`;
+        }
+
+        compareRange.addEventListener('input', (evento) => atualizarCompare(evento.target.value));
+        atualizarCompare(compareRange.value);
+    </script>
+    <script>
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const SYMBOLS = ['❤️', '✨', '⭐', '💛', '🌸'];
+        const particles = Array.from({ length: 28 }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            size: 12 + Math.random() * 16,
+            speedY: 0.3 + Math.random() * 0.5,
+            speedX: (Math.random() - 0.5) * 0.4,
+            symbol: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+            opacity: 0.15 + Math.random() * 0.25,
+            phase: Math.random() * Math.PI * 2,
+        }));
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const t = Date.now() / 1000;
+            particles.forEach(p => {
+                const wobble = Math.sin(t * 0.8 + p.phase) * 6;
+                ctx.globalAlpha = p.opacity;
+                ctx.font = `${p.size}px serif`;
+                ctx.fillText(p.symbol, p.x + wobble, p.y);
+
+                p.y -= p.speedY;
+                p.x += p.speedX;
+
+                if (p.y < -30) { p.y = canvas.height + 30; p.x = Math.random() * canvas.width; }
+                if (p.x < -30) { p.x = canvas.width + 30; }
+                if (p.x > canvas.width + 30) { p.x = -30; }
+            });
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(draw);
+        }
+        draw();
+    </script>
+
+    <script>
+        function toggleFigBox(num) {
+            const box = document.getElementById('fig-box-' + num);
+            box.classList.toggle('aberto');
+        }
+    </script>
+</body>
+
+</html>
